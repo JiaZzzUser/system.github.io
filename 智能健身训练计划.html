@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能健身训练计划</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.0/dist/confetti.browser.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        success: '#52C41A',
+                        light: '#F5F7FF'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif']
+                    },
+                    boxShadow: {
+                        card: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                        hover: '0 8px 24px rgba(22, 93, 255, 0.15)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .muscle-btn {
+                @apply px-4 py-3 rounded-xl border border-gray-200 cursor-pointer transition-all hover:border-primary hover:bg-primary/5 text-center;
+            }
+            .muscle-btn.active {
+                @apply bg-primary text-white border-primary shadow-hover;
+            }
+            .plan-card {
+                @apply bg-white p-5 rounded-xl shadow-card hover:shadow-hover transition-all border-l-4 border-primary;
+            }
+            .section-card {
+                @apply bg-white rounded-2xl shadow-card p-6 md:p-8;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-light to-blue-50 min-h-screen font-sans">
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <!-- 头部 -->
+        <header class="text-center mb-8 relative">
+            <h1 class="text-[clamp(2rem,4vw,3.5rem)] font-bold text-gray-800 mb-3">
+                <i class="fa fa-heartbeat text-primary mr-2"></i>智能健身训练计划
+            </h1>
+            <p class="text-gray-600 text-lg">帮助小白更快成长</p>
+            <button id="historyBtn" class="absolute top-0 right-0 bg-white px-4 py-3 rounded-xl shadow-card hover:shadow-hover transition-all flex items-center font-semibold text-primary">
+                <i class="fa fa-history mr-2"></i> 历史记录
+            </button>
+        </header>
+
+        <!-- 主面板 -->
+        <div class="section-card mb-8 space-y-8">
+            <!-- 身体状态 -->
+            <div class="space-y-4">
+                <label class="block font-semibold text-gray-800 text-lg">
+                    <i class="fa fa-battery-half text-primary mr-2"></i> 身体状态（1-10）
+                </label>
+                <input type="range" id="bodyState" min="1" max="10" value="7" 
+                    class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <div class="flex justify-between text-sm text-gray-500">
+                    <span>非常疲惫</span>
+                    <span class="font-bold text-primary text-xl" id="stateValue">7</span>
+                    <span>状态极佳</span>
+                </div>
+            </div>
+
+            <!-- 目标肌肉 - 2行×6列=12个部位 固定布局 -->
+            <div class="space-y-4">
+                <label class="block font-semibold text-gray-800 text-lg">
+                    <i class="fa fa-dumbbell text-primary mr-2"></i> 选择目标肌肉（可多选）
+                </label>
+                <div id="muscleContainer" class="grid grid-cols-6 gap-3">
+                    <!-- 第一行 6个 -->
+                    <div class="muscle-btn" data-value="chest">胸大肌</div>
+                    <div class="muscle-btn" data-value="shoulder_front">三角肌前束</div>
+                    <div class="muscle-btn" data-value="shoulder_back">三角肌后束</div>
+                    <div class="muscle-btn" data-value="bicep">肱二头肌</div>
+                    <div class="muscle-btn" data-value="tricep">肱三头肌</div>
+                    <div class="muscle-btn" data-value="abs">腹肌</div>
+                    <!-- 第二行 6个 -->
+                    <div class="muscle-btn" data-value="quad">股四头肌</div>
+                    <div class="muscle-btn" data-value="lats">背阔肌</div>
+                    <div class="muscle-btn" data-value="glute">臀大肌</div>
+                    <div class="muscle-btn" data-value="hamstring">腘绳肌</div>
+                    <div class="muscle-btn" data-value="forearm">小臂</div>
+                    <div class="muscle-btn" data-value="calf">小腿</div>
+                </div>
+                <p class="text-center text-gray-600 text-lg mt-2">
+                    已选肌肉：<span id="selectedText" class="font-bold text-primary">胸大肌</span>
+                </p>
+            </div>
+
+            <!-- 训练时间 -->
+            <div class="space-y-4">
+                <label class="block font-semibold text-gray-800 text-lg">
+                    <i class="fa fa-clock-o text-primary mr-2"></i> 训练时长
+                </label>
+                <input type="range" id="trainTime" min="15" max="90" step="15" value="45"
+                    class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                <div class="flex justify-between text-sm text-gray-500">
+                    <span>15分钟</span>
+                    <span class="font-bold text-primary text-xl" id="timeValue">45 分钟</span>
+                    <span>90分钟</span>
+                </div>
+            </div>
+
+            <!-- 生成按钮 -->
+            <div class="text-center">
+                <button id="generateBtn" class="bg-gradient-to-r from-primary to-secondary text-white px-12 py-4 rounded-xl font-bold text-xl hover:scale-105 transition-all shadow-lg">
+                    <i class="fa fa-magic mr-2"></i> 生成训练计划
+                </button>
+            </div>
+        </div>
+
+        <!-- 训练计划结果 -->
+        <div id="resultArea" class="section-card mb-8 hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="fa fa-list-alt text-success mr-2"></i> 你的专属训练计划
+            </h2>
+            <div id="planInfo" class="p-4 bg-primary/5 rounded-xl text-gray-700 mb-6 border border-primary/10"></div>
+            <div id="planContent" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+    </div>
+
+    <!-- 历史记录弹窗 -->
+    <div id="historyModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[80vh] overflow-auto p-6 m-4 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">历史训练记录</h3>
+                <button id="closeModal" class="text-2xl hover:text-primary transition-colors">✕</button>
+            </div>
+            <div id="historyContent" class="space-y-4">
+                <div class="text-center text-gray-500 py-10" id="emptyHistory">
+                    <i class="fa fa-folder-open-o text-4xl mb-3 text-gray-300"></i>
+                    <p>暂无训练记录</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 🔥 核心：12个部位 专属训练动作库（选什么部位出什么计划，精准匹配）
+        const trainingData = {
+            chest: {15:["标准俯卧撑","哑铃卧推"],30:["杠铃卧推","哑铃飞鸟","俯卧撑"],45:["平板杠铃卧推","上斜哑铃卧推","绳索夹胸","双杠臂屈伸"],60:["平板杠铃卧推","上斜哑铃卧推","哑铃飞鸟","绳索夹胸","俯卧撑"],90:["平板杠铃卧推","上斜哑铃卧推","下斜卧推","哑铃飞鸟","绳索夹胸","双杠臂屈伸"]},
+            shoulder_front: {15:["哑铃前平举","坐姿肩推"],30:["坐姿哑铃肩推","哑铃前平举","杠铃推举"],45:["杠铃肩推","哑铃前平举","阿诺德推举","器械推举"],60:["杠铃肩推","哑铃前平举","阿诺德推举","器械推举","前束飞鸽"],90:["杠铃肩推","哑铃前平举","阿诺德推举","器械推举","前束飞鸽","侧平举变式"]},
+            shoulder_back: {15:["俯身侧平举","面拉"],30:["面拉","俯身侧平举","反向飞鸟"],45:["面拉","俯身侧平举","反向飞鸟","俯身杠铃提拉"],60:["面拉","俯身侧平举","反向飞鸟","俯身杠铃提拉","绳索后束飞鸟"],90:["面拉","俯身侧平举","反向飞鸟","俯身杠铃提拉","绳索后束飞鸟","单臂哑铃后束举"]},
+            bicep: {15:["杠铃弯举","哑铃弯举"],30:["杠铃弯举","哑铃交替弯举","锤式弯举"],45:["杠铃弯举","哑铃弯举","锤式弯举","集中弯举","斜板弯举"],60:["杠铃弯举","哑铃交替弯举","锤式弯举","集中弯举","斜板弯举","绳索弯举"],90:["杠铃弯举","哑铃交替弯举","锤式弯举","集中弯举","斜板弯举","绳索弯举","牧师椅弯举"]},
+            tricep: {15:["绳索下压","窄距俯卧撑"],30:["绳索下压","哑铃颈后臂屈伸","窄距俯卧撑"],45:["绳索下压","杠铃臂屈伸","哑铃臂屈伸","窄距俯卧撑","俯身臂屈伸"],60:["绳索下压","哑铃颈后臂屈伸","杠铃臂屈伸","窄距俯卧撑","俯身臂屈伸","三角肌后束臂屈伸"],90:["绳索下压","哑铃颈后臂屈伸","杠铃臂屈伸","窄距俯卧撑","俯身臂屈伸","三角肌后束臂屈伸","器械臂屈伸"]},
+            abs: {15:["卷腹","平板支撑"],30:["卷腹","抬腿","俄罗斯转体","平板支撑"],45:["卷腹","抬腿","俄罗斯转体","平板支撑","侧平板","仰卧单车"],60:["卷腹","抬腿","俄罗斯转体","平板支撑","侧平板","仰卧单车","登山跑"],90:["卷腹","抬腿","俄罗斯转体","平板支撑","侧平板","仰卧单车","登山跑","悬垂举腿","腹肌滚轮"]},
+            quad: {15:["徒手深蹲","箭步蹲"],30:["杠铃深蹲","腿举","箭步蹲"],45:["杠铃深蹲","腿举","箭步蹲","腿屈伸","靠墙静蹲"],60:["杠铃深蹲","腿举","箭步蹲","腿屈伸","靠墙静蹲","保加利亚分腿蹲"],90:["杠铃深蹲","腿举","箭步蹲","腿屈伸","靠墙静蹲","保加利亚分腿蹲","前深蹲"]},
+            lats: {15:["引体向上","高位下拉"],30:["引体向上","高位下拉","坐姿划船"],45:["引体向上","高位下拉","坐姿划船","单臂划船","直臂下压"],60:["引体向上","高位下拉","坐姿划船","单臂划船","直臂下压","T杠划船"],90:["引体向上","高位下拉","坐姿划船","单臂划船","直臂下压","T杠划船","俯身杠铃划船"]},
+            glute: {15:["臀桥","后踢腿"],30:["杠铃臀桥","臀推","侧卧抬腿"],45:["杠铃臀推","杠铃臀桥","罗马尼亚硬拉","侧卧抬腿","髋外展"],60:["杠铃臀推","杠铃臀桥","罗马尼亚硬拉","侧卧抬腿","髋外展","臀中肌激活"],90:["杠铃臀推","杠铃臀桥","罗马尼亚硬拉","侧卧抬腿","髋外展","臀中肌激活","单腿臀桥"]},
+            hamstring: {15:["罗马尼亚硬拉","腿弯举"],30:["罗马尼亚硬拉","腿弯举","单腿硬拉"],45:["传统硬拉","罗马尼亚硬拉","腿弯举","单腿硬拉","臀桥"],60:["传统硬拉","罗马尼亚硬拉","腿弯举","单腿硬拉","臀桥","北欧腿弯举"],90:["传统硬拉","罗马尼亚硬拉","腿弯举","单腿硬拉","臀桥","北欧腿弯举","腘绳肌弯举"]},
+            forearm: {15:["哑铃腕弯举","反握腕弯举"],30:["杠铃腕弯举","反握腕弯举","握力训练"],45:["杠铃腕弯举","哑铃腕弯举","反握腕弯举","悬垂握杠"],60:["杠铃腕弯举","锤式腕弯举","反握腕弯举","悬垂握杠","握力球训练"],90:["杠铃腕弯举","哑铃腕弯举","反握腕弯举","锤式腕弯举","悬垂握杠","握力训练"]},
+            calf: {15:["站姿提踵","坐姿提踵"],30:["站姿提踵","坐姿提踵","踮脚行走"],45:["站姿提踵","坐姿提踵","单腿提踵","踮脚停留"],60:["站姿提踵","坐姿提踵","单腿提踵","踮脚行走","小腿拉伸"],90:["站姿提踵","坐姿提踵","单腿提踵","负重提踵","踮脚停留","小腿深度拉伸"]}
+        };
+
+        // 动作参数配置（组数、次数/时间，根据状态动态调整）
+        const actionParams = {
+            // 上肢推拉
+            "标准俯卧撑":{sets:3,reps:"12-15次"}, "哑铃卧推":{sets:2,reps:"12次"}, "杠铃卧推":{sets:4,reps:"10-12次"},
+            "哑铃飞鸟":{sets:3,reps:"12-15次"}, "平板杠铃卧推":{sets:4,reps:"10-12次"}, "上斜哑铃卧推":{sets:3,reps:"10-12次"},
+            "绳索夹胸":{sets:3,reps:"12-15次"}, "双杠臂屈伸":{sets:3,reps:"力竭"}, "下斜卧推":{sets:3,reps:"8-12次"},
+            // 肩部
+            "哑铃前平举":{sets:3,reps:"15次"}, "坐姿肩推":{sets:2,reps:"12次"}, "坐姿哑铃肩推":{sets:4,reps:"10-12次"},
+            "杠铃推举":{sets:3,reps:"10次"}, "杠铃肩推":{sets:4,reps:"10-12次"}, "阿诺德推举":{sets:3,reps:"12次"},
+            "器械推举":{sets:3,reps:"12次"}, "前束飞鸽":{sets:3,reps:"15次"}, "侧平举变式":{sets:3,reps:"15次"},
+            "俯身侧平举":{sets:3,reps:"15次"}, "面拉":{sets:2,reps:"15次"}, "反向飞鸟":{sets:3,reps:"15次"},
+            "俯身杠铃提拉":{sets:3,reps:"12次"}, "绳索后束飞鸟":{sets:3,reps:"15次"}, "单臂哑铃后束举":{sets:3,reps:"15次"},
+            // 手臂
+            "杠铃弯举":{sets:3,reps:"12次"}, "哑铃弯举":{sets:2,reps:"12次"}, "哑铃交替弯举":{sets:3,reps:"12次"},
+            "锤式弯举":{sets:3,reps:"12次"}, "集中弯举":{sets:3,reps:"12次"}, "斜板弯举":{sets:3,reps:"12次"},
+            "绳索弯举":{sets:3,reps:"15次"}, "牧师椅弯举":{sets:3,reps:"12次"}, "绳索下压":{sets:3,reps:"12次"},
+            "窄距俯卧撑":{sets:2,reps:"力竭"}, "哑铃颈后臂屈伸":{sets:3,reps:"12次"}, "杠铃臂屈伸":{sets:3,reps:"12次"},
+            "哑铃臂屈伸":{sets:3,reps:"12次"}, "俯身臂屈伸":{sets:3,reps:"12次"}, "三角肌后束臂屈伸":{sets:3,reps:"15次"},
+            "器械臂屈伸":{sets:3,reps:"12次"},
+            // 核心
+            "卷腹":{sets:3,reps:"15-20次"}, "平板支撑":{sets:2,reps:"45秒"}, "抬腿":{sets:3,reps:"12-15次"},
+            "俄罗斯转体":{sets:3,reps:"20次"}, "侧平板":{sets:2,reps:"每侧45秒"}, "仰卧单车":{sets:3,reps:"20次"},
+            "登山跑":{sets:3,reps:"30秒"}, "悬垂举腿":{sets:3,reps:"15次"}, "腹肌滚轮":{sets:3,reps:"力竭"},
+            // 下肢
+            "徒手深蹲":{sets:4,reps:"15次"}, "箭步蹲":{sets:2,reps:"每腿12次"}, "杠铃深蹲":{sets:4,reps:"10-12次"},
+            "腿举":{sets:3,reps:"12-15次"}, "腿屈伸":{sets:3,reps:"12-15次"}, "靠墙静蹲":{sets:2,reps:"60秒"},
+            "保加利亚分腿蹲":{sets:3,reps:"每腿10次"}, "前深蹲":{sets:3,reps:"8-10次"}, "臀桥":{sets:4,reps:"15次"},
+            "后踢腿":{sets:2,reps:"每腿15次"}, "杠铃臀桥":{sets:4,reps:"12-15次"}, "臀推":{sets:3,reps:"10-12次"},
+            "侧卧抬腿":{sets:3,reps:"每腿15次"}, "髋外展":{sets:3,reps:"15次"}, "臀中肌激活":{sets:3,reps:"每腿15次"},
+            "单腿臀桥":{sets:3,reps:"每腿12次"}, "罗马尼亚硬拉":{sets:3,reps:"12次"}, "腿弯举":{sets:2,reps:"12次"},
+            "单腿硬拉":{sets:3,reps:"每腿10次"}, "传统硬拉":{sets:4,reps:"8-12次"}, "北欧腿弯举":{sets:3,reps:"每腿10次"},
+            "腘绳肌弯举":{sets:3,reps:"12次"},
+            // 小臂&小腿
+            "哑铃腕弯举":{sets:3,reps:"15次"}, "反握腕弯举":{sets:2,reps:"12次"}, "杠铃腕弯举":{sets:4,reps:"15次"},
+            "握力训练":{sets:3,reps:"60秒"}, "悬垂握杠":{sets:3,reps:"45秒"}, "锤式腕弯举":{sets:4,reps:"12次"},
+            "握力球训练":{sets:3,reps:"60秒"}, "站姿提踵":{sets:3,reps:"20次"}, "坐姿提踵":{sets:2,reps:"15次"},
+            "踮脚行走":{sets:3,reps:"60秒"}, "单腿提踵":{sets:3,reps:"12次"}, "踮脚停留":{sets:3,reps:"45秒"},
+            "小腿拉伸":{sets:3,reps:"60秒"}, "负重提踵":{sets:4,reps:"15次"}, "小腿深度拉伸":{sets:4,reps:"90秒"}
+        };
+
+        // 部位名称映射
+        const muscleMap = {
+            shoulder_front: "三角肌前束", chest: "胸大肌", bicep: "肱二头肌", abs: "腹肌", quad: "股四头肌",
+            shoulder_back: "三角肌后束", lats: "背阔肌", tricep: "肱三头肌", glute: "臀大肌", hamstring: "腘绳肌",
+            forearm: "小臂", calf: "小腿"
+        };
+
+        // 时长对应固定动作数量（训练量固定，不随多选增加）
+        const timeActionCount = {15:4, 30:6, 45:8, 60:10, 90:12};
+        let selectedMuscles = ['chest'];
+
+        // 烟花特效
+        function launchConfetti() { confetti({ particleCount:30, spread:70, origin:{y:0.6}, duration:1000 }); }
+
+        // 本地存储
+        function getHistory() { return JSON.parse(localStorage.getItem('fitnessHistory') || '[]'); }
+        function saveHistory(record) {
+            const history = getHistory();
+            record.createTime = new Date().toLocaleString();
+            history.unshift(record);
+            localStorage.setItem('fitnessHistory', JSON.stringify(history));
+        }
+
+        // 更新选中文字
+        function updateSelectedText() {
+            const names = selectedMuscles.map(m => muscleMap[m]);
+            document.getElementById('selectedText').textContent = names.join('、') || '未选择';
+        }
+
+        // 🔥 核心生成逻辑：选不同部位 → 专属计划，贴合时间+状态
+        function generatePlan() {
+            if(selectedMuscles.length === 0) return alert('请选择至少一个肌肉');
+            
+            launchConfetti();
+            const state = parseInt(document.getElementById('bodyState').value);
+            const targetTime = parseInt(document.getElementById('trainTime').value);
+            const result = document.getElementById('planContent');
+            const info = document.getElementById('planInfo');
+            result.innerHTML = '';
+
+            // 训练概要
+            info.innerHTML = `<strong>训练概要</strong><br>身体状态：${state}分 | 训练时长：${targetTime}分钟 | 目标肌肉：${selectedMuscles.map(m=>muscleMap[m]).join('、')}`;
+
+            // 1. 提取选中部位的专属动作，去重
+            const actionSet = new Set();
+            selectedMuscles.forEach(muscle => {
+                trainingData[muscle][targetTime].forEach(act => actionSet.add(act));
+            });
+            let actionList = Array.from(actionSet);
+
+            // 2. 固定动作数量，保证训练量不变
+            const finalCount = timeActionCount[targetTime];
+            actionList = actionList.slice(0, finalCount - 1); // 预留热身位置
+
+            // 3. 组装完整计划（热身+部位动作+拉伸）
+            let fullPlan = [
+                {name:"热身", sets:"1组", reps:"3分钟"},
+                ...actionList.map(name => {
+                    const param = actionParams[name];
+                    let sets = Math.max(1, Math.round(param.sets * (state / 10))); // 状态调整组数
+                    return {name, sets:`${sets}组`, reps:param.reps};
+                }),
+                {name:"全身拉伸", sets:"1组", reps:"5分钟"}
+            ];
+
+            // 4. 渲染计划
+            fullPlan.forEach((item, i) => {
+                const card = document.createElement('div');
+                card.className = 'plan-card';
+                card.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-gray-800">${i+1}. ${item.name}</h3>
+                        <span class="bg-primary/10 text-primary px-3 py-1 rounded-lg text-sm font-medium">${item.sets}</span>
+                    </div>
+                    <p class="text-gray-600 mt-3"><i class="fa fa-refresh text-primary mr-2"></i>${item.reps}</p>
+                `;
+                result.appendChild(card);
+            });
+
+            saveHistory({ muscles: selectedMuscles.map(m=>muscleMap[m]), state, time: targetTime, plan: fullPlan });
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 交互逻辑
+        document.getElementById('bodyState').addEventListener('input', e => {
+            document.getElementById('stateValue').textContent = e.target.value;
+        });
+        document.getElementById('trainTime').addEventListener('input', e => {
+            document.getElementById('timeValue').textContent = `${e.target.value} 分钟`;
+        });
+
+        // 肌肉选择按钮
+        document.querySelectorAll('.muscle-btn').forEach(btn => {
+            if(btn.dataset.value === 'chest') btn.classList.add('active');
+            btn.addEventListener('click', () => {
+                const val = btn.dataset.value;
+                const index = selectedMuscles.indexOf(val);
+                if(index > -1) {
+                    if(selectedMuscles.length > 1) {
+                        selectedMuscles.splice(index, 1);
+                        btn.classList.remove('active');
+                    }
+                } else {
+                    selectedMuscles.push(val);
+                    btn.classList.add('active');
+                }
+                updateSelectedText();
+            });
+        });
+
+        // 生成&历史记录
+        document.getElementById('generateBtn').addEventListener('click', generatePlan);
+        const modal = document.getElementById('historyModal');
+        document.getElementById('historyBtn').addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            const history = getHistory();
+            const content = document.getElementById('historyContent');
+            document.getElementById('emptyHistory').classList.toggle('hidden', history.length > 0);
+            if(history.length === 0) return;
+            
+            content.innerHTML = '';
+            history.forEach(record => {
+                const card = document.createElement('div');
+                card.className = 'bg-gray-50 p-4 rounded-xl border-l-4 border-primary shadow-sm';
+                let planHtml = '';
+                record.plan.forEach((item, i) => {
+                    planHtml += `<p class="text-sm pl-4">${i+1}. ${item.name} | ${item.sets} | ${item.reps}</p>`;
+                });
+                card.innerHTML = `
+                    <div class="font-bold text-lg mb-2">${record.muscles.join('、')} | ${record.time}分钟 | 状态：${record.state}</div>
+                    <p class="text-sm text-gray-500 mb-3">${record.createTime}</p>
+                    <div class="border-t pt-2">${planHtml}</div>
+                `;
+                content.appendChild(card);
+            });
+        });
+        document.getElementById('closeModal').addEventListener('click', () => modal.classList.add('hidden'));
+        modal.addEventListener('click', e => e.target === modal && modal.classList.add('hidden'));
+
+        updateSelectedText();
+    </script>
+</body>
+</html>
